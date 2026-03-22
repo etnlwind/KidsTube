@@ -79,8 +79,23 @@ private let youtubeFilterScript = """
             if (!titleEl) return;
 
             var title = (titleEl.textContent || titleEl.getAttribute('aria-label') || '').toLowerCase();
-            if (title.includes('minecraft') || title.includes('마인크래프트')) {
+            var minecraftKeywords = [
+                'minecraft', '마인크래프트',
+                '마크',      // 가장 흔한 줄임말
+                '마인크',    // 마인크래프트 축약
+                '마크판',    // 마크 + 판(버전/에디션)
+                '마크겜',    // 마크 게임
+                '마크게임',
+                ' mc ',      // 영문 줄임말 (앞뒤 공백으로 오탐 방지)
+                '[mc]',
+                '(mc)'
+            ];
+            var matchedKw = minecraftKeywords.find(function(kw) { return title.includes(kw); });
+            if (matchedKw) {
                 minecraftCount++;
+                var logStatus = minecraftCount <= 3 ? '✅ 허용 (' + minecraftCount + '/3)' : '🚫 차단 (' + minecraftCount + '/3)';
+                console.log('[KidsTube] 마인크래프트 감지 | 키워드: "' + matchedKw + '" | 제목: "' + titleEl.textContent.trim() + '" | ' + logStatus);
+
                 if (minecraftCount > 3 && !el.querySelector('.kidstube-mc-overlay')) {
                     el.setAttribute('data-kidstube', 'minecraft-blocked');
                     el.style.position = 'relative';
@@ -91,6 +106,7 @@ private let youtubeFilterScript = """
                     overlay.addEventListener('click', function(e) {
                         e.preventDefault();
                         e.stopPropagation();
+                        console.log('[KidsTube] 차단된 영상 클릭 시도: "' + titleEl.textContent.trim() + '"');
                         showMinecraftLimitPopup();
                     }, true);
                     el.appendChild(overlay);
